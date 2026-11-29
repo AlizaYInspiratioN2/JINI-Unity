@@ -1,1 +1,309 @@
-public/index.html
+
+<!DOCTYPE html>  <html lang="en">  
+<head>  
+<meta charset="utf-8">  
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">  
+<title>JINI</title>  
+<style>  
+:root{--gold:#f2b84b;--ink:#f3ece1}  
+*{box-sizing:border-box}  
+html,body{height:100%;margin:0}  
+body{background:#141210;color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif;overflow:hidden}  
+.demo{padding:24px;max-width:480px;color:#a79c8c}.demo h1{color:var(--ink);font-size:1.3rem;margin:0 0 6px}  /* lamp */
+#lamp{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:132px;margin-left:-66px;z-index:9000;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#lamp svg{width:100%;display:block;overflow:visible;filter:drop-shadow(0 0 var(--g,10px) rgba(255,190,60,.9));animation:hint 2.4s ease-in-out infinite}
+#lamp.rub svg{animation:none}
+@keyframes hint{50%{transform:rotate(-4deg) scale(1.04)}}
+#hint{position:fixed;left:0;right:0;bottom:calc(112px + env(safe-area-inset-bottom,0px));text-align:center;color:var(--gold);text-shadow:0 1px 8px #000;z-index:9000;pointer-events:none;transition:opacity .4s}
+#hint.hide{opacity:0}
+
+/* smoke */
+.puff{position:fixed;z-index:9100;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(190,225,255,.85),rgba(70,150,255,.35) 60%,transparent 72%);filter:blur(6px);opacity:0;animation:puff 1.9s ease-out forwards}
+@keyframes puff{0%{opacity:0;transform:translate(0,0) scale(.2)}25%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(var(--s))}}
+
+/* genie */
+#genie{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));height:min(74vh,600px);aspect-ratio:300/520;margin-left:calc(min(74vh,600px)*300/520/-2);z-index:9050;pointer-events:none;transform-origin:50% 100%;transform:scale(.02);opacity:0;filter:blur(8px)}
+#genie.up{animation:emerge 1.7s cubic-bezier(.2,.9,.25,1) forwards}
+#genie.down{animation:sink .9s ease-in forwards}
+#genie.idle svg{animation:bob 4s ease-in-out infinite}
+@keyframes emerge{0%{transform:scale(.02) translateY(30px);opacity:0;filter:blur(10px)}30%{opacity:1}100%{transform:scale(1);opacity:1;filter:blur(0)}}
+@keyframes sink{to{transform:scale(.02) translateY(30px);opacity:0;filter:blur(10px)}}
+@keyframes bob{50%{transform:translateY(-10px)}}
+#genie svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 26px rgba(70,160,255,.55))}
+.talk #mopen{display:block;animation:mouth .26s ease-in-out infinite alternate}
+#mopen{display:none;transform-box:fill-box;transform-origin:center}
+@keyframes mouth{from{transform:scaleY(.2)}to{transform:scaleY(1)}}
+.tailw{animation:sway 3s ease-in-out infinite;transform-origin:50% 0;transform-box:fill-box}
+@keyframes sway{50%{transform:skewX(5deg)}}
+
+/* floating caption + controls (no panels) */
+#cap{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(92vw,520px);text-align:center;z-index:9200;font-size:1.25rem;font-weight:600;color:#fff;text-shadow:0 0 12px #2a8cff,0 2px 6px #000;pointer-events:none;opacity:0;transition:opacity .25s}
+#cap.show{opacity:1}
+#ctl{position:fixed;left:50%;top:calc(74px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:9200;display:none;gap:8px;width:min(92vw,420px)}
+#ctl.show{display:flex}
+#ctl input{flex:1;min-width:0;border:1px solid rgba(120,190,255,.5);background:rgba(8,20,50,.55);backdrop-filter:blur(6px);color:#fff;border-radius:999px;padding:9px 16px;font:inherit}
+#ctl button,.chip{border:1px solid rgba(255,190,70,.8);background:rgba(8,20,50,.55);backdrop-filter:blur(6px);color:#ffd57a;border-radius:999px;padding:9px 15px;font:inherit;font-weight:600;cursor:pointer}
+#ctl button.on{background:#ff7a1a;color:#1a0e04}
+#opts{position:fixed;inset:0;z-index:9150;pointer-events:none}
+.chip{position:absolute;pointer-events:auto;font-size:.9rem;opacity:0;transform:scale(.4);transition:transform .3s cubic-bezier(.2,1.4,.4,1),opacity .25s}
+.chip.in{opacity:1;transform:none}
+.chip:hover{background:#ff7a1a;color:#1a0e04}
+#away{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:9200;display:none;border:0;background:none;color:#a9c8ff;font:inherit;text-decoration:underline;cursor:pointer}
+#away.show{display:block}
+input:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+#hud{position:fixed;left:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:9300;width:min(330px,calc(100vw - 16px));background:rgba(12,16,28,.82);border:1px solid rgba(120,190,255,.35);border-radius:12px;padding:8px 10px;font-size:.78rem;line-height:1.35;color:#d9e6ff;backdrop-filter:blur(6px)}
+#hud b{font-size:.84rem}#hud .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e5484d;margin-right:6px}#hud.run .dot{background:#4cc38a;animation:pulse 1.2s infinite}
+#hud .bars{height:5px;background:#26304a;border-radius:3px;margin:5px 0;overflow:hidden}#hud .bars i{display:block;height:100%;background:var(--orange,#ff7a1a)}
+#hud .row{display:flex;gap:6px;margin-top:4px}#hud button{border:1px solid #ff7a1a;background:transparent;color:#ffd57a;border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer}#hud button.go{background:#ff7a1a;color:#1a0e04;font-weight:700}
+#hud input{flex:1;min-width:0;border:1px solid #35302a;background:#0d0c0b;color:#fff;border-radius:8px;padding:4px 8px;font:inherit}
+@media (prefers-reduced-motion:reduce){#hud.run .dot{animation:none}}
+@media (prefers-reduced-motion:reduce){#lamp svg,#genie.idle svg,.tailw,.talk #mopen{animation:none!important}}
+</style>
+
+</head>  
+<body>  
+<div class="demo"><h1>JINI dashboard</h1><p>Your screen stays as it is. JINI appears on top of it.</p></div>  <div id="hud"><div id="h1"><span class="dot"></span><b>JINI</b> connecting…</div><div id="h2"></div><div class="bars"><i id="hbar" style="width:0%"></i></div><div class="row" id="hrow"><button class="go" id="hrun">▶ Run / Continue</button><button id="hpause">⏸ Pause</button></div></div>  
+<div id="opts"></div>  
+<div id="cap" aria-live="polite"></div>  
+<div id="ctl"><button id="mic" aria-label="Speak">Mic</button><input id="txt" placeholder="Type a command" autocomplete="off"><button id="send">Send</button></div>  
+<button id="away">Send JINI back</button>  <div id="genie">  
+<svg viewBox="0 0 300 520" aria-label="JINI the genie">  
+  <defs>  
+    <radialGradient id="bg" cx="38%" cy="28%" r="80%"><stop offset="0" stop-color="#9be0ff"/><stop offset=".4" stop-color="#3f9bf5"/><stop offset=".78" stop-color="#1450c2"/><stop offset="1" stop-color="#082a72"/></radialGradient>  
+    <linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d6fe0"/><stop offset=".7" stop-color="#0d3c9c" stop-opacity=".85"/><stop offset="1" stop-color="#0a2c78" stop-opacity="0"/></linearGradient>  
+    <linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".5" stop-color="#f2b84b"/><stop offset="1" stop-color="#b97a10"/></linearGradient>  
+    <radialGradient id="pg" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#c27bff"/><stop offset="1" stop-color="#4b1a9a"/></radialGradient>  
+    <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>  
+  </defs>  
+  <g class="tailw"><path d="M105 320 C92 380 150 398 140 440 C132 476 162 492 150 520 C138 490 170 470 162 440 C174 398 210 380 196 320Z" fill="url(#tg)"/></g>  
+  <path d="M84 190 C66 255 90 325 150 340 C210 325 234 255 216 190Z" fill="url(#bg)"/>  
+  <ellipse cx="122" cy="232" rx="30" ry="20" fill="#fff" opacity=".2" filter="url(#soft)"/>  
+  <ellipse cx="180" cy="236" rx="26" ry="18" fill="#fff" opacity=".1" filter="url(#soft)"/>  
+  <path d="M150 205 L150 285" stroke="#0a2c78" stroke-opacity=".35" stroke-width="3"/>  
+  <path d="M90 300 Q150 332 210 300 L214 324 Q150 356 86 324Z" fill="url(#pg)"/>  
+  <circle cx="150" cy="326" r="12" fill="url(#gd)"/><circle cx="146" cy="322" r="3.5" fill="#fff" opacity=".7"/>  
+  <circle cx="90" cy="206" r="27" fill="url(#bg)"/><circle cx="210" cy="206" r="27" fill="url(#bg)"/>  
+  <rect x="130" y="150" width="40" height="52" rx="16" fill="#2a78e0"/>  
+  <g fill="none" stroke-linecap="round">  
+    <path d="M88 212 Q60 255 84 284 Q125 304 192 278" stroke="#1d66d9" stroke-width="40"/>  
+    <path d="M88 212 Q64 252 82 278" stroke="#7fcfff" stroke-opacity=".45" stroke-width="12"/>  
+    <path d="M212 212 Q240 255 216 284 Q175 308 108 284" stroke="#2a78e0" stroke-width="40"/>  
+    <path d="M212 212 Q236 252 218 278" stroke="#7fcfff" stroke-opacity=".4" stroke-width="12"/>  
+  </g>  
+  <ellipse cx="170" cy="282" rx="8" ry="21" fill="url(#gd)" transform="rotate(-28 170 282)"/>  
+  <ellipse cx="128" cy="286" rx="8" ry="21" fill="url(#gd)" transform="rotate(28 128 286)"/>  
+  <circle cx="196" cy="276" r="19" fill="#2a78e0"/><circle cx="104" cy="284" r="19" fill="#1d66d9"/>  
+  <ellipse cx="106" cy="124" rx="8" ry="15" fill="#2a78e0"/><ellipse cx="194" cy="124" rx="8" ry="15" fill="#1d66d9"/>  
+  <circle cx="104" cy="146" r="5" fill="none" stroke="url(#gd)" stroke-width="2.5"/><circle cx="196" cy="146" r="5" fill="none" stroke="url(#gd)" stroke-width="2.5"/>  
+  <ellipse cx="150" cy="120" rx="45" ry="50" fill="url(#bg)"/>  
+  <path d="M108 104 Q100 136 120 162" stroke="#c8ecff" stroke-opacity=".5" stroke-width="3" fill="none" filter="url(#soft)"/>  
+  <ellipse cx="122" cy="136" rx="9" ry="5" fill="#fff" opacity=".22" filter="url(#soft)"/>  
+  <path d="M102 98 C100 46 200 46 198 98 C170 84 130 84 102 98Z" fill="url(#pg)"/>  
+  <path d="M104 94 Q150 76 196 94" stroke="url(#gd)" stroke-width="7" fill="none"/>  
+  <circle cx="150" cy="40" r="16" fill="url(#pg)"/>  
+  <circle cx="150" cy="82" r="8" fill="#ff4d6d"/><circle cx="147" cy="79" r="2.5" fill="#fff"/>  
+  <path d="M116 108 Q130 98 143 105" stroke="#06265f" stroke-width="6" stroke-linecap="round" fill="none"/>  
+  <path d="M157 105 Q170 98 184 108" stroke="#06265f" stroke-width="6" stroke-linecap="round" fill="none"/>  
+  <ellipse cx="130" cy="117" rx="11" ry="8" fill="#fff"/><ellipse cx="170" cy="117" rx="11" ry="8" fill="#fff"/>  
+  <circle id="pl" cx="130" cy="117" r="5.2" fill="#0a1a3a"/><circle id="pr" cx="170" cy="117" r="5.2" fill="#0a1a3a"/>  
+  <path d="M150 120 Q143 139 153 142" stroke="#0a2c78" stroke-opacity=".5" stroke-width="2.5" fill="none"/>  
+  <path d="M126 144 Q138 136 150 144 Q162 136 174 144 Q162 150 150 146 Q138 150 126 144Z" fill="#06265f"/>  
+  <path d="M137 153 Q150 164 163 153" stroke="#06265f" stroke-width="3" fill="none" stroke-linecap="round"/>  
+  <g id="mopen"><ellipse cx="150" cy="156" rx="13" ry="7" fill="#3a0a1a"/><rect x="141" y="150" width="18" height="3" rx="1.5" fill="#fff"/></g>  
+  <path d="M138 164 Q150 194 162 164 Q150 172 138 164Z" fill="#06265f"/>  
+</svg>  
+</div>  <div id="lamp" role="button" tabindex="0" aria-label="Rub the lamp to call JINI">  
+<svg viewBox="0 0 140 90">  
+  <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".45" stop-color="#f2b84b"/><stop offset="1" stop-color="#9a600a"/></linearGradient></defs>  
+  <ellipse cx="70" cy="80" rx="36" ry="7" fill="#6b4306"/>  
+  <path d="M108 50 Q134 44 127 68 Q122 78 106 68" stroke="url(#lg)" stroke-width="6" fill="none" stroke-linecap="round"/>  
+  <path d="M34 54 Q10 50 4 28 Q18 40 38 44Z" fill="url(#lg)"/>  
+  <path d="M28 56 Q34 36 70 34 Q106 36 112 56 Q106 78 70 80 Q34 78 28 56Z" fill="url(#lg)"/>  
+  <ellipse cx="70" cy="34" rx="20" ry="6" fill="#8a5a0a"/><circle cx="70" cy="27" r="6" fill="url(#lg)"/>  
+  <ellipse cx="54" cy="52" rx="14" ry="6" fill="#fff" opacity=".4" transform="rotate(-18 54 52)"/>  
+  <path d="M42 62 Q70 72 98 62" stroke="#8a5a0a" stroke-width="2" fill="none" opacity=".6"/>  
+</svg>  
+</div>  
+<div id="hint">Rub the lamp</div>  <script>  
+/* any stray error is shown quietly in the status card instead of surfacing as "Uncaught 0" */  
+(function(){  
+  function say(m){ var el=document.getElementById("h2"); if(el) el.textContent=m; }  
+  function txt(x){ return typeof x==="string"?x:(x&&x.message)||"Something went wrong, nothing was changed."; }  
+  window.addEventListener("unhandledrejection",function(e){ e.preventDefault(); if(typeof e.reason==="number") return; say(txt(e.reason)); });  
+  window.addEventListener("error",function(e){ if(e.message&&e.message!=="Script error.") say(e.message); });  
+})();  
+</script>  <script>  
+(function(){  
+  var API="/api/command";  
+  var OPTS=[["Run / Continue","run bmw extraction"],["Progress","bmw progress"],["My schedule","my schedule"],["Night mode","night mode status"],["Dashboard","__dash"]];  
+  var $=function(i){return document.getElementById(i);};  
+  var lamp=$("lamp"), genie=$("genie"), cap=$("cap"), ctl=$("ctl"), txt=$("txt"), mic=$("mic"), opts=$("opts"), away=$("away"), hint=$("hint");  
+  var out=false, down=false, lx=0, dir=0, travel=0, flips=0, capT, rec=null, SR=window.SpeechRecognition||window.webkitSpeechRecognition;  
+  var pinWait=null;  
+  function askPin(){ return new Promise(function(res){ pinWait={res:res}; txt.type="password"; txt.placeholder="Owner PIN"; txt.value=""; txt.focus(); caption("Say nothing, aka. Type your owner PIN below."); }); }  
+  var core=document.createElement("div"); core.style.cssText="position:fixed;left:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:9300;font-size:.74rem;color:#a79c8c;pointer-events:none;max-width:60vw"; document.body.appendChild(core);  
+  function ping(){  
+    if(location.protocol==="file:"){ core.textContent="Open JINI in your browser at http://localhost:8080, not from a file."; core.style.color="#e5484d"; return; }  
+    fetch("/api/me",{credentials:"same-origin"}).then(function(r){return r.json();}).then(function(d){ core.textContent="Core connected"+(d.authed?"":" · owner login needed")+(d.brain?" · brain on":""); core.style.color="#4cc38a"; })  
+      .catch(function(){ core.textContent="Core not reachable. Start jini_server.py."; core.style.color="#e5484d"; });  
+  }  
+  ping(); setInterval(ping,20000);  
+  /* ---- live status HUD and reminders ---- */  
+  var hudPin=null;  
+  function fmtH(s){ var h=Math.floor(s/3600), m=Math.floor((s%3600)/60); return h+"h "+(m<10?"0":"")+m+"m"; }  
+  function hud(){  
+    if(location.protocol==="file:") return;  
+    fetch("/api/bmw/status",{credentials:"same-origin"}).then(function(r){ if(r.status===401){ $("h1").innerHTML='<span class="dot"></span><b>JINI</b> signed out. Press Run to sign in.'; $("h2").textContent=""; return null; } return r.json(); }).then(function(s){  
+      if(!s) return; var l=s.live, a=s.autopilot, q=a.quota_s||25200, w=a.worked_today_s||0;  
+      $("hud").className=l.running?"run":"";  
+      $("h1").innerHTML='<span class="dot"></span><b>'+(l.running?"Working":"Idle")+"</b> "+(l.running?(l.phase+(l.diagram?" · "+l.diagram:"")):(a.enabled?"waiting for night mode":"press Run"));  
+      $("h2").textContent=(l.running?"+"+l.parts_last_minute+" parts/min · "+l.diagrams_per_hour+" diagrams/h · last save "+(l.seconds_since_last_save==null?"-":l.seconds_since_last_save+"s ago")+" · ":"")+s.parts+" parts · today "+fmtH(w)+" of "+fmtH(q)+(l.eta_hours_known?" · about "+l.eta_hours_known+"h left for known diagrams":"");  
+      $("hbar").style.width=Math.min(100,Math.round(w/q*100))+"%";  
+    }).catch(function(){ $("h1").innerHTML='<span class="dot"></span><b>JINI</b> core not reachable'; });  
+  }  
+  function hudJob(action){  
+    return fetch("/api/bmw/job",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:action})}).then(function(r){  
+      if(r.status===401){ return hudLogin().then(function(){ return hudJob(action); }); }  
+      return r.json(); }).then(function(d){ if(d&&d.reply){ $("h2").textContent=d.reply; } hud(); }).catch(function(){});  
+  }  
+  function hudLogin(){ return new Promise(function(res,rej){  
+    var row=$("hrow"), old=row.innerHTML; row.innerHTML='<input id="hpin" type="password" placeholder="Owner PIN"><button class="go" id="hok">OK</button>'; $("hpin").focus();  
+    function go(){ var p=$("hpin").value; row.innerHTML=old; bindHud();  
+      fetch("/api/login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin:p})}).then(function(l){ if(l.ok){ res(); } else { $("h2").textContent="That PIN is wrong."; rej(); } }); }  
+    $("hok").onclick=go; $("hpin").addEventListener("keydown",function(e){ if(e.key==="Enter") go(); }); }); }  
+  function bindHud(){ $("hrun").onclick=function(){ hudJob("run"); }; $("hpause").onclick=function(){ hudJob("pause"); }; }  
+  bindHud(); hud(); setInterval(hud,3000);  
+  var lastNote=null;  
+  try{ var sn=localStorage.getItem("jini-note"); lastNote=sn===null?null:+sn; }catch(e){}  
+  function notes(){  
+    if(location.protocol==="file:") return;  
+    fetch("/api/tm/notifications?since="+(lastNote||0),{credentials:"same-origin"}).then(function(r){ return r.ok?r.json():[]; }).then(function(a){  
+      var first=(lastNote===null); if(a.length) lastNote=a[a.length-1].id; else if(first) lastNote=0;  
+      try{ localStorage.setItem("jini-note",lastNote); }catch(e){}  
+      if(first) return;                                   // first visit: remember where we are, do not read out old reminders  
+      a.forEach(function(n){ caption(n.text); speak(n.text,null,function(){}); });  
+    }).catch(function(){});  
+  }  
+  setInterval(notes,10000);  
+  
+  
+  /* ----- smoke ----- */  
+  function smoke(n, big){  
+    var r=lamp.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+8;  
+    for(var i=0;i<n;i++)(function(i){  
+      var p=document.createElement("div"), s=(big?90:50)+Math.random()*70;  
+      p.className="puff"; p.style.cssText="width:"+s+"px;height:"+s+"px;left:"+(x-s/2)+"px;top:"+(y-s/2)+"px;--dx:"+((Math.random()-.5)*(big?220:90))+"px;--dy:"+(-(big?120+Math.random()*260:40+Math.random()*60))+"px;--s:"+(big?2.2:1.4)+";animation-delay:"+(i*(big?.07:.12))+"s";  
+      document.body.appendChild(p); setTimeout(function(){p.remove();},2600+i*120);  
+    })(i);  
+  }  
+  
+  /* ----- rubbing the lamp ----- */  
+  lamp.addEventListener("pointerdown",function(e){ if(out) return; lamp.setPointerCapture(e.pointerId); down=true; lx=e.clientX; dir=0; travel=0; flips=0; lamp.classList.add("rub"); });  
+  lamp.addEventListener("pointermove",function(e){  
+    if(!down||out) return;  
+    var dx=e.clientX-lx; if(Math.abs(dx)<3) return;  
+    var d=dx>0?1:-1; travel+=Math.abs(dx); if(dir&&d!==dir) flips++; dir=d; lx=e.clientX;  
+    var k=Math.min(1,flips/7); lamp.style.setProperty("--g",(10+k*40)+"px"); lamp.style.transform="rotate("+(d*3)+"deg)";  
+    if(Math.random()<.18) smoke(1,false);  
+    if(flips>=7&&travel>200) summon();  
+  });  
+  function endRub(){ down=false; lamp.classList.remove("rub"); lamp.style.transform=""; if(!out) lamp.style.setProperty("--g","10px"); }  
+  lamp.addEventListener("pointerup",endRub); lamp.addEventListener("pointercancel",endRub);  
+  lamp.addEventListener("keydown",function(e){ if((e.key==="Enter"||e.key===" ")&&!out){ e.preventDefault(); summon(); } });  
+  
+  /* ----- speech ----- */  
+  var LANG="en-IN", LANGS={english:"en-IN",arabic:"ar-AE",hindi:"hi-IN",urdu:"ur-PK",french:"fr-FR",german:"de-DE",spanish:"es-ES",turkish:"tr-TR",russian:"ru-RU",chinese:"zh-CN",japanese:"ja-JP",portuguese:"pt-BR",bengali:"bn-IN",tamil:"ta-IN",malayalam:"ml-IN",persian:"fa-IR",indonesian:"id-ID",italian:"it-IT"};  
+  try{ LANG=localStorage.getItem("jini-lang")||LANG; }catch(e){}  
+  function voice(l){ var v=speechSynthesis.getVoices(), p=(l||LANG).slice(0,2).toLowerCase(); return v.find(function(x){return x.lang.toLowerCase().indexOf(p)===0;})||null; }  
+  function speak(text, spoken, done){  
+    caption(text);  
+    if(!window.speechSynthesis){ genie.classList.remove("talk"); setTimeout(done||function(){},Math.max(1800,text.length*60)); return; }  
+    var L=spoken?"hi-IN":LANG, u=new SpeechSynthesisUtterance(spoken||text), v=voice(L); if(v){u.voice=v;u.lang=v.lang;} else u.lang=L;  
+    u.pitch=.55; u.rate=.85;  
+    u.onstart=function(){genie.classList.add("talk");};  
+    u.onend=u.onerror=function(){ genie.classList.remove("talk"); clearTimeout(capT); capT=setTimeout(function(){cap.classList.remove("show");},1200); if(done) done(); };  
+    speechSynthesis.cancel(); genie.classList.add("talk"); speechSynthesis.speak(u);  
+  }  
+  function caption(t){ cap.textContent=t; cap.classList.add("show"); clearTimeout(capT); capT=setTimeout(function(){cap.classList.remove("show");},30000); }  
+  
+  /* ----- summon / dismiss ----- */  
+  function summon(){  
+    if(out) return; out=true; down=false; lamp.classList.remove("rub"); hint.classList.add("hide");  
+    smoke(14,true); genie.classList.remove("down","idle"); void genie.offsetWidth; genie.classList.add("up");  
+    setTimeout(function(){  
+      genie.classList.remove("up"); genie.style.cssText="transform:none;opacity:1;filter:none"; genie.classList.add("idle");  
+      ctl.classList.add("show"); away.classList.add("show");  
+      speak("Jo hukum mere aka","जो हुक्म मेरे आका",function(){ showOpts(); listen(); });  
+    },1500);  
+  }  
+  function dismiss(){  
+    if(!out) return; stopMic(); speechSynthesis&&speechSynthesis.cancel(); hideOpts(); ctl.classList.remove("show"); away.classList.remove("show"); cap.classList.remove("show");  
+    genie.style.cssText=""; genie.classList.remove("idle","talk"); void genie.offsetWidth; genie.classList.add("down"); smoke(8,false);  
+    setTimeout(function(){ genie.classList.remove("down"); out=false; hint.classList.remove("hide"); },950);  
+  }  
+  away.onclick=dismiss;  
+  
+  /* ----- eyes follow the owner ----- */  
+  addEventListener("pointermove",function(e){  
+    if(!out) return; var r=genie.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height*.23, s=r.width/300;  
+    var a=Math.atan2(e.clientY-cy,e.clientX-cx), d=Math.min(3.5,Math.hypot(e.clientX-cx,e.clientY-cy)/60);  
+    var t="translate("+(Math.cos(a)*d).toFixed(2)+"px,"+(Math.sin(a)*d).toFixed(2)+"px)";  
+    $("pl").style.transform=$("pr").style.transform=t;  
+  });  
+  
+  /* ----- options around him ----- */  
+  function showOpts(){  
+    hideOpts(); var pos=[[3,34],[3,48],[3,62],[null,40],[null,56]];  
+    OPTS.forEach(function(o,i){  
+      var b=document.createElement("button"); b.className="chip"; b.textContent=o[0];  
+      if(pos[i][0]!==null) b.style.left=pos[i][0]+"%"; else b.style.right="3%";  
+      b.style.top=pos[i][1]+"%"; b.onclick=function(){ hideOpts(); if(o[1]==="__dash"){ location.href="/bmw"; return; } send(o[1]); };  
+      opts.appendChild(b); setTimeout(function(){b.classList.add("in");},70*i);  
+    });  
+  }  
+  function hideOpts(){ opts.innerHTML=""; }  
+  
+  /* ----- commands (voice or text) ----- */  
+  function send(text){  
+    text=(text||"").trim(); if(!text||!out) return; txt.value=""; stopMic(); hideOpts();  
+    var lm=text.toLowerCase().match(/^(?:speak|talk|reply|answer|listen)(?: to me)?(?: in)? (\w+)$/);  
+    if(lm&&LANGS[lm[1]]){ LANG=LANGS[lm[1]]; try{localStorage.setItem("jini-lang",LANG);}catch(e){} speak("Okay, I will listen and speak "+lm[1]+" now.",null,function(){showOpts();listen();}); return; }  
+    if(pinWait){ var w=pinWait; pinWait=null; txt.type="text"; txt.placeholder="Type a command"; w.res(text); return; }  
+    if(/^(go back|jao|wapas|dismiss|bye)/i.test(text)){ speak("As you wish, aka.","जैसी आपकी आज्ञा, आका",dismiss); return; }  
+    caption("…");  
+    function post(retry){  
+      return fetch(API,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({command:text,lang:LANG})})  
+        .then(function(r){  
+          if(r.status===401&&!retry){  
+            return askPin().then(function(pin){  
+              return fetch("/api/login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin:pin})})  
+                .then(function(l){ if(l.status===429) throw 3; if(!l.ok) throw 1; ping(); return post(true); });  
+            });  
+          }  
+          if(!r.ok) throw 0; return r.json();  
+        });  
+    }  
+    post(false)  
+      .then(function(d){ speak(d.reply||"Done, aka.",null,function(){ showOpts(); listen(); }); })  
+      .catch(function(code){  
+        var m=code===1?"That PIN is wrong, aka.":code===2?"I need the owner PIN to obey, aka.":code===3?"Too many wrong tries. I am locked for five minutes.":"I cannot reach my core, aka. Start jini_server.py and open me at localhost 8080.";  
+        speak(m,null,showOpts);  
+      });  
+  }  
+  $("send").onclick=function(){send(txt.value);};  
+  txt.addEventListener("keydown",function(e){ if(e.key==="Enter") send(txt.value); });  
+  
+  function stopMic(){ if(rec){ var r=rec; rec=null; try{r.stop();}catch(e){} } mic.classList.remove("on"); }  
+  function listen(){  
+    if(!SR||!out||rec||pinWait) return;  
+    var r=new SR(); r.lang=LANG; r.interimResults=false; rec=r;  
+    r.onresult=function(e){ if(!pinWait) send(e.results[0][0].transcript); };  
+    r.onend=r.onerror=function(){ if(rec===r){ rec=null; mic.classList.remove("on"); } };  
+    try{ r.start(); mic.classList.add("on"); }catch(e){ rec=null; }  
+  }  
+  mic.onclick=function(){ rec?stopMic():listen(); };  
+  if(window.speechSynthesis) speechSynthesis.onvoiceschanged=function(){};  
+})();  
+</script>  </body>  
+</html>  
