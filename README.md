@@ -1,2 +1,12 @@
-# JINI-Unity
-autopartsmarket-scraper │ ├── src/ │   ├── crawler/ │   ├── parsers/ │   ├── database/ │   ├── exporters/ │   └── utils/ │ ├── tests/ ├── data/ ├── logs/ ├── config/ ├── requirements.txt ├── README.md └── main.py
+JINI-Unity/
+├── Assets/
+│   ├── Animations/
+│   ├── Audio/
+│   ├── Characters/
+│   ├── Models/
+│   ├── Scripts/
+│   ├── Scenes/
+│   └── UI/
+├── Packages/
+├── ProjectSettings/
+└── README.md
